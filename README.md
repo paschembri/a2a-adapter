@@ -12,8 +12,8 @@ frameworks behind the [A2A (Agent-to-Agent) Protocol](https://github.com/a2aproj
 It handles AgentCard generation, JSON-RPC, task lifecycle, and streaming through
 the official A2A SDK, so your adapter only needs to invoke the underlying agent.
 
-Works with Claude Code, Codex, Antigravity CLI, Pi, omp, OpenClaw, n8n, LangGraph, LangChain,
-CrewAI, Ollama, Hermes Agent, and custom Python functions.
+Works with Claude Code, Codex, Antigravity CLI, Pi, omp, OpenClaw, Mistral Vibe, n8n,
+LangGraph, LangChain, CrewAI, Ollama, Hermes Agent, and custom Python functions.
 
 ## Two Ways to Use It
 
@@ -93,6 +93,7 @@ client can make the server send requests.
 | Hermes Agent | `HermesAdapter` | Yes | [hermes_agent.py](examples/hermes_agent.py) |
 | DeepSeek Harness | `DeepSeekHarnessAdapter` | Yes | [deepseek_harness_agent.py](examples/deepseek_harness_agent.py) |
 | DeepSeek Harness, headless CLI (stateless) | `DeepSeekHarnessHeadlessAdapter` | No | — |
+| Mistral Vibe | `VibeAdapter` | Yes | [vibe_agent.py](examples/vibe_agent.py) |
 | Python callable | `CallableAdapter` | Optional | [quickstart.py](examples/quickstart.py) |
 | Custom class | `BaseA2AAdapter` | Optional | [custom_adapter.py](examples/custom_adapter.py) |
 
@@ -103,7 +104,7 @@ kickoff may still overlap the next request there).
 ## 2. Use It as a CLI
 
 Start a classic local agent (Claude Code, Codex, Antigravity CLI, Pi, omp,
-OpenClaw, or DeepSeek Harness) as an A2A server with one command.
+OpenClaw, Mistral Vibe, or DeepSeek Harness) as an A2A server with one command.
 
 **Install the CLI** as an isolated tool, so the `a2a-adapter` command lands on
 your `PATH`:
@@ -131,6 +132,7 @@ a2a-adapter codex --port 9011
 a2a-adapter antigravity --port 9014
 a2a-adapter openclaw --port 9008
 a2a-adapter dsh --port 9013
+a2a-adapter vibe --port 9016
 ```
 
 Options before `--` configure the A2A server. Options after `--` are passed
@@ -143,6 +145,7 @@ a2a-adapter omp --port 9015 --model <model> -- --thinking high
 a2a-adapter codex --port 9011 -- --model <model> --sandbox workspace-write
 a2a-adapter antigravity --port 9014 -- --model <model> --mode accept-edits
 a2a-adapter openclaw --port 9008 --agent-id main --thinking high
+a2a-adapter vibe --port 9016 -- --model <model> --max-turns 20
 ```
 
 **Send images to Claude Code, Codex, Pi, omp or DeepSeek Harness.** Use a
@@ -288,7 +291,7 @@ history stays on disk, unused, because it may mix several conversations.
 | `--description` | `<Agent> agent working in <folder>` | Agent Card description |
 | `--skill` | one skill from the card name and description | Agent Card skill as JSON (`id`, `name`, `description`, at least one entry in `tags`, optional `examples`); repeatable |
 | `--timeout` | `600` | Total time per request, in seconds |
-| `--executable` | `claude`, `codex`, `agy`, `pi`, `omp`, `openclaw`; for `dsh`, the runtime bundled with the SDK | Path to the agent executable |
+| `--executable` | `claude`, `codex`, `agy`, `pi`, `omp`, `openclaw`, `vibe`; for `dsh`, the runtime bundled with the SDK | Path to the agent executable |
 
 On POSIX, cancel, timeout and shutdown stop the agent and everything it
 started (shells, MCP servers, tool processes). Ctrl+C or closing the terminal stops running agents

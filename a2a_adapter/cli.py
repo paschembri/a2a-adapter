@@ -19,6 +19,7 @@ from .integrations.deepseek_harness import DeepSeekHarnessAdapter, resolve_dsh_b
 from .integrations.omp import OmpAdapter
 from .integrations.openclaw import OpenClawAdapter, VALID_THINKING_LEVELS
 from .integrations.pi import PiAdapter
+from .integrations.vibe import VibeAdapter
 from .server import serve_agent
 from .terminal import BackendInfo, TerminalDisplay, Verbosity
 
@@ -106,6 +107,20 @@ _OPENCLAW_MANAGED_OPTIONS = {
     "--thinking",
     "--agent",
 }
+_VIBE_MANAGED_OPTIONS = {
+    "--prompt",
+    "-p",
+    "--prompt-file",
+    "--output",
+    "--resume",
+    "--session-id",
+    "--continue",
+    "-c",
+    "--auto-approve",
+    "--yolo",
+    "--output-dir",
+    "--workdir",
+}
 _MANAGED_OPTIONS = {
     "pi": _PI_MANAGED_OPTIONS,
     "codex": _CODEX_MANAGED_OPTIONS,
@@ -113,13 +128,14 @@ _MANAGED_OPTIONS = {
     "antigravity": _ANTIGRAVITY_MANAGED_OPTIONS,
     "omp": _OMP_MANAGED_OPTIONS,
     "openclaw": _OPENCLAW_MANAGED_OPTIONS,
+    "vibe": _VIBE_MANAGED_OPTIONS,
     # dsh runs through its SDK, which takes no native argv; see _validate_agent_args.
     "dsh": set(),
 }
 # Agents whose parsers (commander, clap, Go pflag) accept glued short options,
 # so "-pfoo" or "-print" reaches them as "-p". Pi and omp match each flag exactly.
 # Only clusters that start with a managed flag are caught; "-xp" is not.
-_GLUED_SHORT_OPTION_AGENTS = {"codex", "claude", "antigravity", "openclaw"}
+_GLUED_SHORT_OPTION_AGENTS = {"codex", "claude", "antigravity", "openclaw", "vibe"}
 _AGENT_DISPLAY_NAMES = {
     "pi": "Pi",
     "codex": "Codex",
@@ -128,6 +144,7 @@ _AGENT_DISPLAY_NAMES = {
     "omp": "omp",
     "openclaw": "OpenClaw",
     "dsh": "DeepSeek Harness",
+    "vibe": "Mistral Vibe",
 }
 
 
@@ -336,6 +353,9 @@ def _build_parser() -> argparse.ArgumentParser:
     openclaw_parser.add_argument("--session-id")
     openclaw_parser.add_argument("--agent-id")
     openclaw_parser.add_argument("--thinking", choices=sorted(VALID_THINKING_LEVELS), default="low")
+
+    vibe_parser = subparsers.add_parser("vibe", help="Serve Mistral Vibe over A2A", add_help=False)
+    _add_server_options(vibe_parser)
 
     dsh_parser = subparsers.add_parser(
         "dsh", help="Serve DeepSeek Harness over A2A", add_help=False
@@ -592,6 +612,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             description=description,
             skills=skills,
         )
+    elif args.agent == "vibe":
+        command = shlex.join([args.executable or "vibe", *agent_args])
+        try:
+            adapter = VibeAdapter(
+                working_dir=working_dir,
+                vibe_path=args.executable or "vibe",
+                cli_args=agent_args,
+                timeout=args.timeout,
+                name=name,
+                description=description,
+                skills=skills,
+            )
+        except ValueError as error:
+            parser.error(str(error))
     elif args.agent == "dsh":
         # The SDK is imported on the first request; fail before serving instead.
         if not _dsh_sdk_installed():

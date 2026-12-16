@@ -37,6 +37,7 @@ a2a-adapter pi --port 9012
 a2a-adapter omp --port 9015
 a2a-adapter dsh --port 9013    # needs [deepseek-harness] and DEEPSEEK_API_KEY
 a2a-adapter openclaw --port 9008
+a2a-adapter vibe --port 9016
 ```
 
 The CLI binds to `127.0.0.1` by default. The agent runs tools for anyone who can reach it, so pass `--host 0.0.0.0` only together with `--auth-token` (or `A2A_AUTH_TOKEN`), which requires `Authorization: Bearer <token>` on every request except the Agent Card.
@@ -70,6 +71,7 @@ serve_agent(adapter, host="127.0.0.1", port=9000) # Start A2A server
 | DeepSeek Harness (dsh) | `DeepSeekHarnessAdapter(working_dir=...)` |
 | DeepSeek Harness with inline images | `DeepSeekHarnessAdapter(working_dir=..., provider="deepseek-official", model="deepseek-flash", image_input=True)` with a stock SDK profile and attachment store |
 | DeepSeek Harness, one stateless task per request | `DeepSeekHarnessHeadlessAdapter(working_dir=...)` |
+| Mistral Vibe CLI | `VibeAdapter(working_dir=...)` |
 | OpenClaw agent | `OpenClawAdapter(...)` |
 | Hermes Agent | `HermesAdapter(...)` |
 | Local Ollama model | `OllamaAdapter(model="llama3.2")` |

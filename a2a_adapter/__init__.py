@@ -52,6 +52,7 @@ _ADAPTER_LAZY_MAP = {
         ".integrations.deepseek_harness_headless",
         "DeepSeekHarnessHeadlessAdapter",
     ),
+    "VibeAdapter": (".integrations.vibe", "VibeAdapter"),
 }
 
 
@@ -119,4 +120,5 @@ __all__ = [
     "OmpAdapter",
     "DeepSeekHarnessAdapter",
     "DeepSeekHarnessHeadlessAdapter",
+    "VibeAdapter",
 ]

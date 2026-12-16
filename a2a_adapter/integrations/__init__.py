@@ -17,6 +17,7 @@ This package contains concrete adapter implementations for various agent framewo
 - omp: Persistent oh-my-pi coding agent RPC wrapper
 - DeepSeek Harness: dsh coding agent via its Python SDK runtime
 - DeepSeek Harness headless: stateless one-task dsh CLI wrapper
+- Mistral Vibe: vibe CLI in programmatic mode
 
 Migrated framework modules also retain deprecated v0.1 `*AgentAdapter`
 classes for backwards compatibility. Newer CLI-backed integrations expose
@@ -41,6 +42,7 @@ __all__ = [
     "OmpAdapter",
     "DeepSeekHarnessAdapter",
     "DeepSeekHarnessHeadlessAdapter",
+    "VibeAdapter",
     # v0.1 (deprecated)
     "N8nAgentAdapter",
     "CrewAIAgentAdapter",
@@ -118,6 +120,10 @@ def __getattr__(name: str):
         from .deepseek_harness_headless import DeepSeekHarnessHeadlessAdapter
 
         return DeepSeekHarnessHeadlessAdapter
+    elif name == "VibeAdapter":
+        from .vibe import VibeAdapter
+
+        return VibeAdapter
     # v0.1 adapters (deprecated)
     elif name == "N8nAgentAdapter":
         from .n8n import N8nAgentAdapter

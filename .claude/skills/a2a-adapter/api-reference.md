@@ -36,6 +36,7 @@ from a2a_adapter import (
     OmpAdapter,
     DeepSeekHarnessAdapter,
     DeepSeekHarnessHeadlessAdapter,
+    VibeAdapter,
     CallableAdapter,
     OllamaAdapter,
     OllamaClient,
@@ -158,12 +159,12 @@ The prompt goes to OpenClaw on stdin (`openclaw agent --message-file`), so it ne
 
 ### Local coding-agent adapters
 
-Claude Code, Codex, Antigravity CLI, Pi, omp and DeepSeek Harness can be exposed from Python or directly through the `a2a-adapter` CLI (see CLI below). Hermes is an in-process Python SDK integration. These agents run tools on the host for whoever can reach the server, so bind to `127.0.0.1` unless clients are trusted.
+Claude Code, Codex, Antigravity CLI, Pi, omp, DeepSeek Harness and Mistral Vibe can be exposed from Python or directly through the `a2a-adapter` CLI (see CLI below). Hermes is an in-process Python SDK integration. These agents run tools on the host for whoever can reach the server, so bind to `127.0.0.1` unless clients are trusted.
 
 ```python
 from a2a_adapter import (
     ClaudeCodeAdapter, CodexAdapter, AntigravityAdapter, PiAdapter, OmpAdapter, HermesAdapter,
-    DeepSeekHarnessAdapter, DeepSeekHarnessHeadlessAdapter,
+    DeepSeekHarnessAdapter, DeepSeekHarnessHeadlessAdapter, VibeAdapter,
 )
 
 claude = ClaudeCodeAdapter(working_dir="/path/to/project")  # claude_path, cli_args, skip_permissions
@@ -177,9 +178,10 @@ omp = OmpAdapter(working_dir="/path/to/project")            # omp_command, cli_a
 hermes = HermesAdapter(model=None, provider=None)           # enabled_toolsets, max_workers
 dsh = DeepSeekHarnessAdapter(working_dir="/path/to/project")
 dsh_headless = DeepSeekHarnessHeadlessAdapter(working_dir="/path/to/project")
+vibe = VibeAdapter(working_dir="/path/to/project")           # vibe_path, cli_args, auto_approve, env_vars
 ```
 
-Claude Code, Codex and Antigravity save one agent session per A2A `contextId` under `$XDG_STATE_HOME/a2a-adapter/<agent>/<hash of working_dir>/` (default `~/.local/state/...`), so conversations resume after a server restart.
+Claude Code, Codex, Antigravity and Vibe save one agent session per A2A `contextId` under `$XDG_STATE_HOME/a2a-adapter/<agent>/<hash of working_dir>/` (default `~/.local/state/...`), so conversations resume after a server restart. Vibe runs headless as `vibe -p --output streaming` with the prompt on stdin; the adapter starts each conversation under its own `--session-id` UUID and resumes it with `--resume`.
 
 **Codex inline images**: install `[images]`, use local Codex with a vision
 model and enable `CodexAdapter(working_dir=".", image_input=True,
@@ -319,7 +321,7 @@ serve_agent(adapter, port=9005)
 ## CLI
 
 ```bash
-a2a-adapter <claude|codex|antigravity|pi|omp|openclaw|dsh> [server options] [-- native agent options]
+a2a-adapter <claude|codex|antigravity|pi|omp|openclaw|dsh|vibe> [server options] [-- native agent options]
 ```
 
 Run it from the project directory the agent should work in. Options before `--` configure the A2A server; options after `--` go to the agent CLI (`dsh` accepts none). The adapter owns protocol and session flags such as Pi's and omp's `--mode rpc` and Codex's `--json`.
@@ -334,7 +336,7 @@ Run it from the project directory the agent should work in. Options before `--` 
 | `--description` | `<Agent> agent working in <folder>` | Agent Card description |
 | `--skill` | one skill from the card name and description | Agent Card skill as JSON (`id`, `name`, `description`, at least one `tags` entry, optional `examples`); repeatable |
 | `--timeout` | `600` | Per-request timeout in seconds |
-| `--executable` | `claude`, `codex`, `agy`, `pi`, `omp`, `openclaw`; for `dsh`, the bundled runtime | Path to the agent executable |
+| `--executable` | `claude`, `codex`, `agy`, `pi`, `omp`, `openclaw`, `vibe`; for `dsh`, the bundled runtime | Path to the agent executable |
 | `--log-level` | `warning` | Level of Uvicorn's own log lines in the activity log |
 | `-q` / `--quiet` | off | Show only the startup card and errors |
 | `-v` / `--verbose` | off | Show full prompt and reply text under each activity row |
@@ -347,6 +349,7 @@ Agent-specific options:
 - **`pi`:** `--session-id` (default `a2a-pi-agent`), `--session-dir`; `A2A_PI_COMMAND` selects a Pi source command.
 - **`omp`:** `--model`, `--approval-mode` (`always-ask`, `always-ask-cached`, `write`, `yolo`), `--session-dir`; `A2A_OMP_COMMAND` selects an omp source command. Session, mode, approval and provider flags after `--` are rejected (give `--model` as `provider/id`), as are a leading omp subcommand such as `acp` and a second `--`.
 - **`dsh`:** `--model`, `--provider`, `--profile`, `--dsh-home`, `--reasoning-effort`, `--max-tokens`, `--startup-timeout`. For images use `--provider deepseek-official --model deepseek-flash --image-input` and optionally repeat `--image-mime-type`.
+- **`vibe`:** prompt, output, resume/session and approval flags after `--` are rejected (`-p`, `--prompt`, `--output`, `--resume`, `--session-id`, `-c`, `--continue`, `--auto-approve`, `--yolo`, `--output-dir`, `--workdir`). A headless run cannot answer approval prompts, so tool calls that need approval are denied unless `--auto-approve` is passed (or `A2A_VIBE_AUTO_APPROVE=1`); enable that only in trusted, sandboxed environments.
 
 `a2a-adapter <agent> -help` prints agent-specific usage.
 
@@ -644,6 +647,7 @@ async with MyAdapter() as adapter:
 | `HermesAdapter` | Yes | Yes (interrupt) | No | Hermes on `PYTHONPATH` |
 | `DeepSeekHarnessAdapter` | Yes (per message) | Yes (closes runtime) | No | `deepseek-harness` extra |
 | `DeepSeekHarnessHeadlessAdapter` | No | Yes (kill) | No | `dsh` (from the `deepseek-harness` extra) |
+| `VibeAdapter` | Yes | Yes (kill) | No | Mistral Vibe CLI (`vibe`) |
 | `OllamaAdapter` | Always | No | No | Ollama server |
 | `CallableAdapter` | Optional | No | No | None |
 
@@ -715,6 +719,7 @@ HTTP POST / (JSON-RPC) -> DefaultRequestHandler
 | omp (oh-my-pi) coding agent | `OmpAdapter(working_dir=...)` |
 | DeepSeek Harness (dsh) | `DeepSeekHarnessAdapter(working_dir=...)` |
 | DeepSeek Harness, one stateless task per request | `DeepSeekHarnessHeadlessAdapter(working_dir=...)` |
+| Mistral Vibe CLI | `VibeAdapter(working_dir=...)` |
 | OpenClaw agent | `OpenClawAdapter(...)` |
 | Hermes Agent | `HermesAdapter(...)` |
 | Local Ollama model | `OllamaAdapter(model="llama3.2")` |
